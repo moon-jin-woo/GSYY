@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KARINASANTA | NTA 실시간 계측 프로그램</title>
-<meta name="description" content="KARINASANTA · Arduino UNO + MPU6050 + DS18B20 센서 측정 및 CSV 기록">
+<title> NTA 실시간 계측 프로그램</title>
+<meta name="description" content=" Arduino UNO + MPU6050 + DS18B20 센서 측정 및 CSV 기록">
 <style>
 :root{--bg:#000000;--panel:#000000;--panel2:#000000;--line:#404040;--text:#ffffff;--muted:#bfbfbf;--blue:#0080ff;--cyan:#00ffff;--orange:#ffff00;--red:#ff4545;--green:#00ff00;--purple:#ff00ff}
 *{box-sizing:border-box}
@@ -115,7 +115,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <body>
 <main class="app">
  <header class="top">
-  <div class="brand"><div class="eyebrow">KARI + NASA + NTA · 프로젝트 명칭</div><h1>KARINASANTA</h1><p class="sub">NTA 실시간 센서 측정 · Arduino UNO R3 · MPU-6050 · DS18B20</p></div>
+  <div class="brand"><div class="eyebrow">KARI + NASA + NTA </div><h1>실시간 센서 측정</h1><p class="sub">NTA 프로젝트 · Arduino UNO R3 · MPU-6050 · DS18B20</p></div>
   <details class="header-log" id="headerLog"><summary><span class="header-log-title">상태 및 오류 기록 <span class="header-log-count" id="headerLogCount">0건</span></span><span class="header-log-summary" id="lastMessage">최근 기록을 보려면 선택</span></summary><div class="header-log-popover"><div class="log" id="log" aria-live="polite"></div></div></details>
   <div class="badge" aria-live="polite"><span id="statusDot" class="dot "></span><span id="connectionState">미연결</span></div>
  </header>
@@ -160,7 +160,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
    <div class="csv-dialog-buttons"><button id="copyCsvBtn">전체 복사</button><button id="closeCsvBtn">닫기</button></div>
    <p id="csvCopyStatus" aria-live="polite"></p>
  </dialog>
- <p class="footer">KARINASANTA · NTA 연구 계측 프로그램 · 로컬 처리 · <strong>측정 데이터는 CSV 저장 후 종료</strong> · 측정기에 연결하기 전에 다른 시리얼 터미널을 닫으십시오.</p>
+ <p class="footer"> · NTA 연구 계측 프로그램 · 로컬 처리 · <strong>측정 데이터는 CSV 저장 후 종료</strong> · 측정기에 연결하기 전에 다른 시리얼 터미널을 닫으십시오.</p>
 </main>
 <script>'use strict';
 (()=>{
