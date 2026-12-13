@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KARINASANTA | NTA 실시간 계측 프로그램</title>
+<meta name="description" content="KARINASANTA · Arduino UNO + MPU6050 + DS18B20 센서 측정 및 CSV 기록">
+<style>
+:root{--bg:#000000;--panel:#000000;--panel2:#000000;--line:#404040;--text:#ffffff;--muted:#bfbfbf;--blue:#0080ff;--cyan:#00ffff;--orange:#ffff00;--red:#ff4545;--green:#00ff00;--purple:#ff00ff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000000;color-scheme:dark}
+body{background:#000000;color:var(--text);font:12px system-ui,-apple-system,'Noto Sans KR','Malgun Gothic',sans-serif}
+button,input,select{font-family:inherit}
+.app{height:100vh;height:100dvh;max-width:1680px;margin:0 auto;padding:9px 11px 7px;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex:0 0 auto}
+.eyebrow{color:yellow;font-size:9px;font-weight:800;letter-spacing:1.4px}
+h1{font-size:20px;letter-spacing:-.5px;line-height:1.1;margin:3px 0}
+h2{font-size:12px;margin:0;line-height:1.2}
+.sub{font-size:10px;margin:0;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:6px 10px;background:#000000;border:1px solid var(--line);border-radius:999px;font-size:11px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#808080}
+.dot.good{background:var(--green);box-shadow:0 0 0 3px #00ff0022}.dot.warn{background:var(--orange)}.dot.bad{background:var(--red)}
+.workspace{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:clamp(282px,25vw,330px) minmax(0,1fr);gap:9px}
+.dashboard{min-height:0;min-width:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding-right:2px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
+.controls{padding:9px;display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
+.panelhead{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:18px}
+.smalllabel{color:var(--muted);font-size:9px;white-space:nowrap}
+.control-fields{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.field{display:flex;flex-direction:column;gap:2px;min-width:0}
+.field.wide{grid-column:span 2}
+.field span{font-size:9px;color:var(--muted)}
+input,select{display:block;width:100%;min-width:0;max-width:100%;background:#000000;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;line-height:1.15;font-size:11px}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+button{border:1px solid #ffffff;background:transparent;color:#ffffff;border-radius:6px;font-size:11px;font-weight:700;padding:5px 3px;min-width:0;line-height:1.15;cursor:pointer}
+button.primary,button.record{background:transparent;border-color:#ffffff;color:#ffffff}
+button:disabled{opacity:1;color:#666666;cursor:not-allowed}button:not(:disabled):hover{text-decoration:underline}button:not(:disabled):active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffffff;outline-offset:2px}
+#fileInput{display:none}
+.metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;flex:0 0 auto}
+.metric{min-height:56px;padding:6px 7px;background:var(--panel);border:1px solid var(--line);border-radius:9px;min-width:0;overflow:hidden}
+.metric .k{font-size:9px;line-height:1.1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .v{font-size:19px;line-height:1.08;font-weight:800;letter-spacing:-.5px;margin:3px 0 0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.metric .u{font-size:9px;font-weight:500;color:var(--muted);letter-spacing:0}
+.metric .note{color:#aaaaaa;font-size:9px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.alert{display:none;background:#000000;border:1px solid #ff4545;color:#ffb3b3;border-radius:7px;padding:8px;font-size:10px;line-height:1.35;flex:0 0 auto}.alert.show{display:block}
+.help{flex:0 0 auto;min-width:0;padding:7px 9px;background:#000000;border:1px solid #404040;border-radius:7px;color:#ffffff;font-size:10px}
+.help summary{cursor:pointer;font-weight:700;list-style-position:inside}
+.help .hint{margin:6px 0 0;line-height:1.5;color:#d0d0d0}
+.help p{line-height:1.45;margin:6px 0 0}.help .tiny{color:#aaaaaa;font-size:9px}
+.help .warning{color:#ffff00}
+.bottom{flex:1 1 auto;min-height:90px;display:flex;flex-direction:column;gap:6px}
+.log-panel{flex:1;min-height:85px;padding:8px;display:flex;flex-direction:column;gap:5px}
+.log{flex:1;min-height:0;overflow-y:auto;white-space:pre-wrap;padding:5px;background:#000000;border:1px solid #404040;border-radius:6px;color:#cccccc;font-size:9px;line-height:1.45;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.log .error{color:var(--red)}
+.charts{min-height:0;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:9px}
+.chart-panel{padding:10px 10px 7px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:hidden}
+.chart-panel .legend{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:3px}
+.legend span{font-size:9px;color:#ffffff;white-space:nowrap}
+.legend i{display:inline-block;width:11px;height:3px;border-radius:3px;vertical-align:middle;margin-right:4px}
+.chart-host{position:relative;flex:1 1 auto;min-height:100px;background:#000000;border-radius:6px;overflow:hidden}
+.chart{display:block;position:absolute;inset:0;width:100%;height:100%}
+.chartstatus{font-size:9px;line-height:1.2;color:var(--muted);margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.footer{color:#aaaaaa;font-size:9px;line-height:1.1;text-align:center;margin:0;flex:0 0 auto}
+.footer strong{color:#ffffff}
+@media(max-height:700px) and (min-width:801px){
+ .app{padding:6px 8px 5px;gap:6px}.workspace{gap:7px}.dashboard{gap:6px}.controls{padding:7px;gap:6px}
+ .field span{font-size:8px}input,select{padding:4px 6px}button{padding:5px 3px}
+ .metric{min-height:55px;padding:6px 7px}.metric .v{font-size:18px;margin-top:3px}
+ .chart-panel{padding:7px;gap:3px}.charts{gap:6px}.chartstatus{font-size:8px}
+}
+@media(max-width:800px), (max-height:510px){
+ html,body{height:auto;overflow:auto}.app{height:auto;min-height:100vh;overflow:visible;padding:10px}
+ .workspace{display:flex;flex-direction:column;gap:10px}.dashboard{overflow:visible;max-height:none}
+ .charts{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:8px}
+ .chart-panel{height:260px}.chart-host{min-height:145px}.bottom{min-height:120px}.log-panel{height:120px}
+}
+@media(max-width:560px){.charts{grid-template-columns:1fr}.chart-panel{height:260px}.top .sub{display:none}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+.csv-dialog{width:min(90vw,860px);max-height:88vh;overflow:auto;background:#111;color:#fff;border:1px solid #888;border-radius:10px;padding:18px}
+.csv-dialog::backdrop{background:rgba(0,0,0,.8)}
+.csv-dialog h2{font-size:17px;margin:0 0 8px}
+.csv-dialog p{line-height:1.6}
+.csv-dialog textarea{width:100%;height:45vh;min-height:160px;background:#101010;color:#fff;border:1px solid #666;font:11px ui-monospace,monospace;padding:8px;resize:vertical}
+.csv-dialog-buttons{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+.csv-dialog-buttons button{padding:9px 14px}
+
+/* 3D attitude instrument: no external libraries or internet needed */
+.top{position:relative;z-index:10}
+.brand{flex:0 1 auto;min-width:180px}
+.header-log{flex:1 1 260px;min-width:155px;max-width:620px;position:relative;border:1px solid var(--line);background:#080808;border-radius:9px;align-self:stretch;z-index:20}
+.header-log summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px 12px;height:100%;min-height:43px}
+.header-log summary::-webkit-details-marker{display:none}
+.header-log summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.header-log-title{font-weight:750;font-size:11px}
+.header-log-title:after{content:' ▾';color:#aaa}
+.header-log[open] .header-log-title:after{content:' ▴'}
+.header-log-count{color:#999;font-weight:500;font-size:9px;margin-left:6px}
+.header-log-summary{display:block;color:#aaa;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.header-log-popover{position:absolute;top:calc(100% + 5px);left:0;right:0;padding:8px;border:1px solid #777;background:#080808;border-radius:9px;box-shadow:0 12px 35px #000b;min-height:115px;z-index:100}
+.header-log-popover .log{height:205px;max-height:42vh;min-height:95px;border:0;background:#080808;font-size:10px}
+.cube-panel{flex:1 1 auto;min-height:195px;padding:9px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.cube-stage{position:relative;flex:1 1 auto;min-height:90px;border:1px solid #1a3342;background:radial-gradient(ellipse at 50% 48%,#0b1c2a 0%,#010305 65%,#000 100%);border-radius:8px;overflow:hidden}
+#cubeCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pose-readings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;color:#aaa;font:9px ui-monospace,monospace;text-align:center}
+.pose-readings strong{color:#f8fafc;font-size:11px;font-weight:700;margin-left:2px;font-variant-numeric:tabular-nums}
+.pose-controls{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pose-controls button{font-size:10px;padding:5px 4px}
+.cube-note{font-size:9px;color:#b2bbbf;line-height:1.35;min-height:23px}
+@media(max-height:720px) and (min-width:801px){.cube-panel{min-height:170px}.cube-note{font-size:8px;min-height:14px}.pose-readings{font-size:8px}}
+@media(max-width:800px){.top{flex-wrap:wrap}.header-log{order:3;flex-basis:100%;max-width:none}.header-log-popover{min-width:0}.bottom{height:270px;min-height:230px;flex:none}.cube-panel{height:100%;flex:none}.cube-stage{min-height:140px}}
+@media(max-width:560px){.brand{min-width:0}.header-log{order:3;flex-basis:100%}.top>.badge{margin-left:auto}}
+</style>
+</head>
+<body>
+<main class="app">
+ <header class="top">
+  <div class="brand"><div class="eyebrow">KARI + NASA + NTA · 프로젝트 명칭</div><h1>KARINASANTA</h1><p class="sub">NTA 실시간 센서 측정 · Arduino UNO R3 · MPU-6050 · DS18B20</p></div>
+  <details class="header-log" id="headerLog"><summary><span class="header-log-title">상태 및 오류 기록 <span class="header-log-count" id="headerLogCount">0건</span></span><span class="header-log-summary" id="lastMessage">최근 기록을 보려면 선택</span></summary><div class="header-log-popover"><div class="log" id="log" aria-live="polite"></div></div></details>
+  <div class="badge" aria-live="polite"><span id="statusDot" class="dot "></span><span id="connectionState">미연결</span></div>
+ </header>
+ <div class="workspace">
+  <aside class="dashboard" aria-label="계기판 및 제어">
+   <section class="controls card" aria-label="측정 제어"><div class="panelhead"><h2>측정 제어</h2><span class="smalllabel">USB / 115200 baud</span></div>
+    <div class="control-fields"><label class="field wide"><span>실험명 (CSV 파일명)</span><input id="experiment" value="KARINASANTA_적층재_실험" maxlength="60" autocomplete="off"></label>
+     <label class="field"><span>그래프 표시 구간</span><select id="windowSelect"><option value="15">최근 15초</option><option value="30" selected="">최근 30초</option><option value="60">최근 60초</option><option value="120">최근 120초</option><option value="all">전체</option></select></label>
+     <label class="field"><span>시리얼 속도</span><select id="baud"><option value="115200" selected="">115200 baud</option><option value="9600">9600 baud</option></select></label></div>
+    <div class="buttons"><button class="primary" id="connectBtn">USB 연결</button><button id="disconnectBtn" disabled="">연결 해제</button><button class="record" id="recordBtn" disabled="">● 측정 시작</button><button id="stopBtn" disabled="">■ 측정 중지</button><button id="saveBtn" disabled="">CSV 저장</button><button id="textBtn" disabled="">CSV 텍스트 보기</button><button id="loadBtn">CSV 불러오기</button><input id="fileInput" type="file" accept=".csv,.txt,text/plain,text/csv"></div>
+   </section>
+   <section class="metrics" aria-label="실시간 측정 계기판">
+    <div class="metric"><div class="k">DS18B20 외부 온도</div><div class="v"><span id="tempVal">—</span> <span class="u">°C</span></div><div class="note" id="tempNote">온도 측정 대기</div></div>
+    <div class="metric"><div class="k">MPU-6050 내부 온도</div><div class="v"><span id="chipTempVal">—</span> <span class="u">°C</span></div><div class="note">외부 온도와 다름</div></div>
+    <div class="metric"><div class="k">3축 가속도 합성 크기</div><div class="v"><span id="totalAccVal">—</span> <span class="u">m/s²</span></div><div class="note">중력 성분 포함</div></div>
+    <div class="metric"><div class="k">가속도 변동 RMS</div><div class="v"><span id="rmsVal">—</span> <span class="u">m/s²</span></div><div class="note">최근 1초 · 평균 제거</div></div>
+    <div class="metric"><div class="k">저장 대상 데이터</div><div class="v" id="countVal">0</div><div class="note" id="countNote">CSV 저장 대상 행</div></div>
+    <div class="metric"><div class="k">검출된 오류</div><div class="v" id="errorVal">0</div><div class="note" id="errorNote">데이터 오류 및 센서 메시지</div></div>
+   </section>
+   <div id="alert" class="alert" role="alert"></div>
+   <details class="help"><summary>CSV 저장 및 USB 연결 안내</summary><div class="hint" id="notice">USB 연결 → 측정 시작 → 데이터 수 확인 → 측정 중지 → CSV 저장. 저장 대상 데이터가 0이면 CSV 저장 버튼이 비활성화됩니다.</div><p>크롬북에서 CSV 저장 시 파일 저장 대화상자 또는 Chrome 다운로드 폴더를 확인하십시오.</p><p class="warning">⚠ 기존에 과열되었던 DS18B20은 다시 사용하지 마십시오. 창을 닫거나 새로고침하기 전에 저장하십시오.</p></details>
+   <section class="bottom" aria-label="MPU-6050 3차원 자세 표시">
+    <article class="cube-panel panel"><div class="panelhead"><h2>CubeSat 3D 자세</h2><span class="smalllabel" id="poseMode">센서 데이터 대기</span></div>
+     <div class="cube-stage"><canvas id="cubeCanvas" role="img" aria-label="MPU-6050 가속도 및 자이로 기반 정육면체 3D 자세 표시"></canvas></div>
+     <div class="pose-readings"><span>ROLL <strong id="poseRoll">0.0°</strong></span><span>PITCH <strong id="posePitch">0.0°</strong></span><span>YAW <strong id="poseYaw">0.0°</strong></span></div>
+     <div class="pose-controls"><button id="zeroPoseBtn" type="button">기준 자세 설정</button><button id="playPoseBtn" type="button" disabled>CSV 자세 재생</button></div>
+     <div class="cube-note" id="poseNote">정지 상태에서 약 2초간 자이로 영점을 잡습니다. Z축 ≈ +9m/s²가 일반적인 기본 자세입니다.</div>
+    </article>
+   </section>
+  </aside>
+  <section class="charts" aria-label="실시간 센서 그래프">
+   <article class="chart-panel panel"><div class="panelhead"><div><h2>3축 가속도</h2><div class="legend"><span><i style="background:#ff0000"></i> X</span><span><i style="background:#00ff00"></i> Y</span><span><i style="background:#0080ff"></i> Z</span></div></div><span class="smalllabel">m/s²</span></div><div class="chart-host"><canvas class="chart" id="accChart" role="img" aria-label="X Y Z 가속도 그래프" width="432" height="306"></canvas></div><p class="chartstatus">중력 포함 · 센서 기울기 변화에 유의</p></article>
+   <article class="chart-panel panel"><div class="panelhead"><div><h2>3축 각속도</h2><div class="legend"><span><i style="background:#ff0000"></i> X</span><span><i style="background:#00ff00"></i> Y</span><span><i style="background:#0080ff"></i> Z</span></div></div><span class="smalllabel">rad/s</span></div><div class="chart-host"><canvas class="chart" id="gyroChart" role="img" aria-label="X Y Z 각속도 그래프" width="432" height="306"></canvas></div><p class="chartstatus">±500°/s 범위를 벗어난 행은 기록 제외</p></article>
+   <article class="chart-panel panel"><div class="panelhead"><div><h2>온도 변화</h2><div class="legend"><span><i style="background:#ffff00"></i> DS18B20</span><span><i style="background:#ff00ff"></i> MPU 내부</span></div></div><span class="smalllabel">°C</span></div><div class="chart-host"><canvas class="chart" id="tempChart" role="img" aria-label="외부 및 내부 온도 그래프" width="432" height="301"></canvas></div><p class="chartstatus">외부 온도 약 1초마다 갱신</p></article>
+   <article class="chart-panel panel"><div class="panelhead"><div><h2>가속도 변동 RMS</h2><div class="legend"><span><i style="background:#00ffff"></i> 1초 이동 RMS</span></div></div><span class="smalllabel">m/s²</span></div><div class="chart-host"><canvas class="chart" id="rmsChart" role="img" aria-label="평균 제거 가속도 RMS 그래프" width="432" height="301"></canvas></div><p class="chartstatus">방향 변화는 진동값에 영향을 줍니다</p></article>
+  </section>
+ </div>
+ <dialog id="csvDialog" aria-label="CSV 텍스트 백업" class="csv-dialog">
+   <h2>CSV 텍스트 백업</h2>
+   <p>다운로드가 차단되는 경우 아래 내용을 복사하여 텍스트 편집기에 붙여넣은 후 .csv 파일로 저장하십시오.</p>
+   <textarea id="csvText" rows="12" spellcheck="false" aria-label="복사할 CSV 데이터"></textarea>
+   <div class="csv-dialog-buttons"><button id="copyCsvBtn">전체 복사</button><button id="closeCsvBtn">닫기</button></div>
+   <p id="csvCopyStatus" aria-live="polite"></p>
+ </dialog>
+ <p class="footer">KARINASANTA · NTA 연구 계측 프로그램 · 로컬 처리 · <strong>측정 데이터는 CSV 저장 후 종료</strong> · 측정기에 연결하기 전에 다른 시리얼 터미널을 닫으십시오.</p>
+</main>
+<script>'use strict';
+(()=>{
+  const $ = id => document.getElementById(id);
+  const COL={x:'#ff0000',y:'#00ff00',z:'#0080ff',temp:'#ffff00',chip:'#ff00ff',rms:'#00ffff'};
+  const MAX_ROWS=180000, MAX_CHART_HISTORY=12000;
+  const HEADER=['time_ms','temp_C','ax_mps2','ay_mps2','az_mps2','gx_radps','gy_radps','gz_radps','mpu_temp_C','rms_1s_mps2'];
+  let port=null, reader=null, readPromise=null, connected=false, closing=false, recording=false;
+  let samples=[], saved=[], currentHeader=null, pendingText='', lastChart=0, timer=null, lastSampleWall=0;
+  let errors=0, invalids=0, messages=[], fileMode=false, boardStatus='미확인';
+  let tempStatus='미확인', latestTemp=NaN, lastDataTime=null, stoppedByLimit=false, signalError=false;
+  let importOffset=0, importLastRaw=NaN, importSession=0;
+  const btn={connect:$('connectBtn'),disconnect:$('disconnectBtn'),record:$('recordBtn'),stop:$('stopBtn'),save:$('saveBtn'),text:$('textBtn'),load:$('loadBtn')};
+  // Quaternion-based MPU-6050 attitude. Accelerometer corrects pitch/roll;
+  // yaw is gyro-relative only (no magnetometer); recalibration reduces static drift.
+  const pose={q:[1,0,0,0],reference:[1,0,0,0],shown:[1,0,0,0],
+    bias:[0,0,0],ready:false,calibrated:false,stillCount:0,stillSums:[0,0,0],
+    lastT:NaN,lastAcc:null,session:null,latest:null,status:'대기',fileCorrection:[1,0,0,0]};
+  const replay={playing:false,index:0,wall:0,startT:0,speed:4};
+  const DEG=180/Math.PI;
+  const qNorm=q=>{const n=Math.hypot(...q)||1;return q.map(v=>v/n);};
+  const qConj=q=>[q[0],-q[1],-q[2],-q[3]];
+  const qMul=(a,b)=>[
+    a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],
+    a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+    a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],
+    a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]
+  ];
+  function qFromEuler(roll,pitch,yaw){
+    const c1=Math.cos(roll/2),s1=Math.sin(roll/2),c2=Math.cos(pitch/2),s2=Math.sin(pitch/2),c3=Math.cos(yaw/2),s3=Math.sin(yaw/2);
+    return qNorm([c1*c2*c3+s1*s2*s3, s1*c2*c3-c1*s2*s3, c1*s2*c3+s1*c2*s3, c1*c2*s3-s1*s2*c3]);
+  }
+  function qFromAcceleration(d){
+    const roll=Math.atan2(d.ay,d.az),pitch=Math.atan2(-d.ax,Math.hypot(d.ay,d.az));
+    return qFromEuler(roll,pitch,0);
+  }
+  function qToEuler(q){
+    const [w,x,y,z]=q;
+    const roll=Math.atan2(2*(w*x+y*z),1-2*(x*x+y*y));
+    const pitch=Math.asin(Math.max(-1,Math.min(1,2*(w*y-z*x))));
+    const yaw=Math.atan2(2*(w*z+x*y),1-2*(y*y+z*z));
+    return [roll*DEG,pitch*DEG,yaw*DEG];
+  }
+  function relativePose(){return qNorm(qMul(qConj(pose.reference),pose.q));}
+  function initPose(d){
+    pose.q=qFromAcceleration(d);pose.reference=pose.q.slice();pose.shown=[1,0,0,0];
+    pose.bias=[0,0,0];pose.ready=true;pose.calibrated=false;
+    pose.stillCount=0;pose.stillSums=[0,0,0];
+    pose.lastT=d.t;pose.lastAcc=[d.ax,d.ay,d.az];pose.session=d.session??null;pose.latest=d;
+    pose.status='영점 측정 중';
+  }
+  function resetPoseEstimator(){
+    pose.q=[1,0,0,0];pose.reference=[1,0,0,0];pose.shown=[1,0,0,0];
+    pose.bias=[0,0,0];pose.ready=false;pose.calibrated=false;pose.stillCount=0;pose.stillSums=[0,0,0];
+    pose.lastT=NaN;pose.lastAcc=null;pose.session=null;pose.latest=null;pose.status='대기';pose.fileCorrection=[1,0,0,0];
+    replay.playing=false;replay.index=0;
+  }
+  function updatePoseFromSample(d){
+    // Restarted recordings must not join the previous quaternion trajectory.
+    if(!pose.ready || (d.session??null)!==pose.session || !Number.isFinite(pose.lastT) || d.t<pose.lastT-0.03 || d.t-pose.lastT>1.2){
+      initPose(d);d.orientation=pose.shown.slice();return;
+    }
+    const dt=Math.max(0,Math.min(0.10,d.t-pose.lastT));pose.lastT=d.t;
+    const mag=Math.hypot(d.ax,d.ay,d.az);
+    const delta=pose.lastAcc?Math.hypot(d.ax-pose.lastAcc[0],d.ay-pose.lastAcc[1],d.az-pose.lastAcc[2]):99;
+    pose.lastAcc=[d.ax,d.ay,d.az];pose.latest=d;
+    const nearGravity=mag>8.1&&mag<11.5;
+    const steady=nearGravity && delta<0.21 && Math.hypot(d.gx,d.gy,d.gz)<0.15;
+    if(!pose.calibrated){
+      if(steady){
+        pose.stillCount++;
+        pose.stillSums[0]+=d.gx;pose.stillSums[1]+=d.gy;pose.stillSums[2]+=d.gz;
+        if(pose.stillCount>=65){
+          pose.bias=pose.stillSums.map(s=>s/pose.stillCount);
+          pose.calibrated=true;pose.reference=pose.q.slice();
+          pose.status='자이로 영점 완료';
+        }
+      } else {pose.stillCount=0;pose.stillSums=[0,0,0];}
+    }
+    let gx=d.gx-pose.bias[0],gy=d.gy-pose.bias[1],gz=d.gz-pose.bias[2];
+    if(nearGravity && mag>0){
+      const ax=d.ax/mag,ay=d.ay/mag,az=d.az/mag;
+      const [w,x,y,z]=pose.q;
+      const vx=2*(x*z-w*y),vy=2*(w*x+y*z),vz=w*w-x*x-y*y+z*z;
+      const ex=ay*vz-az*vy,ey=az*vx-ax*vz,ez=ax*vy-ay*vx;
+      // Downweight accelerometer correction under vibration/linear acceleration.
+      const gain=2.3*Math.max(.02,1-Math.abs(mag-9.81)/3.0);
+      gx+=gain*ex;gy+=gain*ey;gz+=gain*ez;
+    }
+    if(dt>0){pose.q=qNorm(qMul(pose.q,[1, gx*dt/2, gy*dt/2, gz*dt/2]));}
+    pose.shown=relativePose();
+    d.orientation=pose.shown.slice();
+  }
+  function zeroCubePose(){
+    if(!pose.ready){addLog('기준 자세 설정 대기: 먼저 MPU-6050 데이터를 수신하십시오.');return;}
+    pose.reference=pose.q.slice();pose.shown=[1,0,0,0];
+    if(fileMode&&saved.length){const item=saved[replay.playing?replay.index:saved.length-1];pose.fileCorrection=qConj(item.orientation||[1,0,0,0]);}
+    if(!fileMode){pose.calibrated=false;pose.bias=[0,0,0];pose.stillSums=[0,0,0];pose.stillCount=0;pose.status='기준 재설정 · 약 2초 정지';}
+    addLog('3D 정육면체의 현재 자세를 0° 기준으로 설정했습니다.');
+    drawCube();
+  }
+  function refreshReplayButton(){
+    const b=$('playPoseBtn');
+    b.disabled=!fileMode||saved.length<2;
+    b.textContent=replay.playing?'■ 재생 중지':'▶ CSV 자세 재생';
+  }
+  function toggleReplay(){
+    if(!fileMode||saved.length<2)return;
+    if(replay.playing){replay.playing=false;addLog('CSV 자세 재생을 중지했습니다.');}
+    else{replay.playing=true;replay.index=0;replay.wall=performance.now();replay.startT=saved[0].t;addLog('CSV 자세 재생: 기록된 회전 데이터를 4배속으로 표시합니다.');}
+    refreshReplayButton();drawCube();
+  }
+  function rotationVector(q,p){
+    const [w,x,y,z]=q;const [a,b,c]=p;
+    const uvx=y*c-z*b,uvy=z*a-x*c,uvz=x*b-y*a;
+    const uuvx=y*uvz-z*uvy,uuvy=z*uvx-x*uvz,uuvz=x*uvy-y*uvx;
+    return [a+2*(w*uvx+uuvx),b+2*(w*uvy+uuvy),c+2*(w*uvz+uuvz)];
+  }
+  function drawCube(){
+    const canvas=$('cubeCanvas'),host=canvas.parentElement;
+    if(!canvas||!host)return;
+    const w=Math.floor(host.clientWidth),h=Math.floor(host.clientHeight);if(w<110||h<75)return;
+    const dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1));
+    const W=Math.round(w*dpr),H=Math.round(h*dpr);
+    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    ctx.setTransform(W/w,0,0,H/h,0,0);ctx.clearRect(0,0,w,h);
+    let quat=pose.shown, mode='센서 데이터 대기';
+    if(fileMode && saved.length){
+      const item=saved[replay.playing?replay.index:saved.length-1];
+      quat=qNorm(qMul(pose.fileCorrection,item?.orientation||[1,0,0,0]));
+      mode=replay.playing?'CSV 회전 재생 중 (4×)':'CSV 마지막 측정 자세';
+    }else if(connected&&pose.ready)mode='실시간 자세 추정';
+    else if(pose.ready)mode='최근 수신 자세 (연결 해제)';
+    $('poseMode').textContent=mode;
+    const [r,p,y]=qToEuler(quat);
+    $('poseRoll').textContent=(r>=0?'+':'')+r.toFixed(1)+'°';
+    $('posePitch').textContent=(p>=0?'+':'')+p.toFixed(1)+'°';
+    $('poseYaw').textContent=(y>=0?'+':'')+y.toFixed(1)+'°';
+    $('poseNote').textContent=fileMode&&saved.length?'CSV에 기록된 가속도·자이로로 자세를 재구성합니다. YAW는 상대 회전값입니다.':
+      !pose.ready?'정지 상태에서 MPU-6050을 연결하십시오. Z축 ≈ +9m/s²를 기본 자세로 사용합니다.':
+      !pose.calibrated?'자이로 영점 측정 중: 센서를 약 2초간 움직이지 마십시오.':
+      '기준 자세 대비 3D 회전. YAW는 상대값이며 시간이 지날수록 오차가 누적될 수 있습니다.';
+    const V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+    // Fixed camera angle makes three cube faces visible even in the zero position.
+    const ya=-.55,pi=.38,cy=Math.cos(ya),sy=Math.sin(ya),cp=Math.cos(pi),sp=Math.sin(pi);
+    const camera=vec=>{
+      const [x,y,z]=rotationVector(quat,vec);
+      const xx=x*cy+z*sy,zz=-x*sy+z*cy;
+      return [xx,y*cp-zz*sp,y*sp+zz*cp];
+    };
+    const P=V.map(camera),scale=Math.min(w*.25,h*.31);
+    const project=([x,y,z])=>{const fac=3.9/(3.9-z*.22);return [w*.5+x*scale*fac,h*.49-y*scale*fac];};
+    const points=P.map(project);
+    const faces=[
+      {v:[0,3,2,1],n:[0,0,-1],label:'−Z',color:'#13212c',line:'#49647a'},
+      {v:[4,5,6,7],n:[0,0,1],label:'+Z',color:'#08345b',line:'#39a2ff'},
+      {v:[0,4,7,3],n:[-1,0,0],label:'−X',color:'#231924',line:'#ad5260'},
+      {v:[1,2,6,5],n:[1,0,0],label:'+X',color:'#46202a',line:'#ff5757'},
+      {v:[0,1,5,4],n:[0,-1,0],label:'−Y',color:'#10221c',line:'#3a9162'},
+      {v:[3,7,6,2],n:[0,1,0],label:'+Y',color:'#154a34',line:'#3ce093'}
+    ];
+    const visible=faces.filter(f=>camera(f.n)[2]>0.01)
+      .map(f=>({...f,depth:f.v.reduce((s,i)=>s+P[i][2],0)/4})).sort((a,b)=>a.depth-b.depth);
+    // Glow and a subtle reference outline (no network / WebGL required).
+    const glow=ctx.createRadialGradient(w*.5,h*.51,4,w*.5,h*.51,Math.max(w,h)*.49);
+    glow.addColorStop(0,'rgba(11,72,115,.16)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    for(const f of visible){
+      ctx.beginPath();f.v.forEach((i,j)=>j?ctx.lineTo(...points[i]):ctx.moveTo(...points[i]));ctx.closePath();
+      ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=f.line;ctx.lineWidth=2;ctx.stroke();
+      const c=f.v.reduce((s,i)=>[s[0]+points[i][0]/4,s[1]+points[i][1]/4],[0,0]);
+      ctx.font=`700 ${Math.max(11,Math.min(17,Math.round(scale*.23)))}px ui-monospace,monospace`;
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=f.line;ctx.fillText(f.label,c[0],c[1]);
+    }
+    ctx.fillStyle='#9eb5c4';ctx.font='9px ui-monospace,monospace';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    ctx.fillText('X',10,h-10);ctx.fillStyle='#ff5050';ctx.fillRect(21,h-15,13,3);
+    ctx.fillStyle='#9eb5c4';ctx.fillText('Y',44,h-10);ctx.fillStyle='#42e291';ctx.fillRect(55,h-15,13,3);
+    ctx.fillStyle='#9eb5c4';ctx.fillText('Z',78,h-10);ctx.fillStyle='#41a0ff';ctx.fillRect(89,h-15,13,3);
+    if(!pose.ready && !fileMode){ctx.fillStyle='#9aacbb';ctx.font='10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('기본 자세 · USB 연결 대기',w/2,15);}
+  }
+
+
+  function setStatus(text,kind=''){ $('connectionState').textContent=text; $('statusDot').className='dot '+kind; }
+  function setAlert(message){$('alert').textContent=message||'';$('alert').classList.toggle('show',!!message);}
+  function addLog(message,isError=false){
+    const prefix=new Date().toLocaleTimeString('ko-KR',{hour12:false});
+    messages.push({s:`[${prefix}] ${message}`,err:isError}); if(messages.length>45) messages.shift();
+    const root=$('log');root.replaceChildren();
+    for(const m of messages){const el=document.createElement('div');el.textContent=m.s;if(m.err)el.className='error';root.appendChild(el);}
+    root.scrollTop=root.scrollHeight;
+    $('lastMessage').textContent=(isError?'⚠ ':'')+message;
+    $('headerLogCount').textContent=messages.length+'건';
+  }
+  function refreshButtons(){
+    btn.connect.disabled=connected||closing;btn.disconnect.disabled=!connected||closing;
+    btn.record.disabled=!connected||recording||closing; btn.stop.disabled=!recording;
+    btn.save.disabled=saved.length===0; btn.text.disabled=saved.length===0;
+    btn.load.disabled=recording||closing;
+    $('baud').disabled=connected||closing;
+  }
+  function formatNum(v,d=2){return Number.isFinite(v)?v.toFixed(d):'—';}
+  function updateMetrics(){
+    const metricSource=((fileMode||recording)&&saved.length)?saved:samples;
+    const last=metricSource.length?metricSource[metricSource.length-1]:null;
+    $('tempVal').textContent=last?formatNum(last.temp,2):'—';
+    $('chipTempVal').textContent=last?formatNum(last.chip,2):'—';
+    $('totalAccVal').textContent=last?formatNum(Math.hypot(last.ax,last.ay,last.az),2):'—';
+    $('rmsVal').textContent=last?formatNum(last.rms,3):'—';
+    $('countVal').textContent=saved.length.toLocaleString('ko-KR');
+    $('countNote').textContent=recording?'현재 기록 중':'CSV 저장 대상 행';
+    $('errorVal').textContent=errors.toLocaleString('ko-KR');
+    $('errorNote').textContent=invalids>0?`센서값 오류 ${invalids}회 포함`:'데이터 오류 및 센서 메시지';
+    $('tempNote').textContent=last&&!Number.isFinite(last.temp)?'온도값 없음 (NA)':(tempStatus==='미확인'?'온도 측정 대기':tempStatus);
+    if(connected && lastSampleWall && (Date.now()-lastSampleWall)>3500){
+      if(!signalError){signalError=true;addLog('최근 3.5초 동안 유효한 센서 데이터가 없습니다.',true);if(recording)setAlert('센서 데이터 수신이 중단되었습니다. 회로를 확인하고 현재 기록을 저장하십시오.');}
+    }
+  }
+  function parseNumber(raw){const s=(raw||'').trim();if(!s||s.toUpperCase()==='NA')return NaN;const n=Number(s);return Number.isFinite(n)?n:NaN;}
+  function markError(label,invalid=false){errors++;if(invalid)invalids++;if(label && (errors<=6 || errors%(fileMode?500:25)===0))addLog(label,true);}
+  function cleanHeader(line){return line.trim().replace(/^\uFEFF/,'').split(',').map(s=>s.trim().toLowerCase());}
+  function headerMap(header){
+    const get=(names)=>{for(const n of names){const j=header.indexOf(n);if(j>=0)return j;}return -1;};
+    const m={t:get(['time_ms','timestamp_ms']),temp:get(['temp_c','temp1_c']),ax:get(['ax_mps2','ax']),ay:get(['ay_mps2','ay']),az:get(['az_mps2','az']),gx:get(['gx_radps','gx']),gy:get(['gy_radps','gy']),gz:get(['gz_radps','gz']),chip:get(['mpu_temp_c'])};
+    if(Object.entries(m).filter(([k])=>!['temp','chip'].includes(k)).some(([,v])=>v<0))return null;
+    return m;
+  }
+  function rmsForRecent(a){
+    const last=a[a.length-1];if(!last)return NaN;
+    let first=a.length-1;while(first>0&&last.t-a[first-1].t<=1.0)first--;
+    const n=a.length-first;if(n<10)return NaN;
+    let mx=0,my=0,mz=0;for(let i=first;i<a.length;i++){mx+=a[i].ax;my+=a[i].ay;mz+=a[i].az;}
+    mx/=n;my/=n;mz/=n;
+    let ss=0;for(let i=first;i<a.length;i++){const d=a[i];ss+=(d.ax-mx)**2+(d.ay-my)**2+(d.az-mz)**2;}
+    return Math.sqrt(ss/n);
+  }
+  function feedLine(raw,fromFile=false){
+    const line=raw.trim();if(!line)return;
+    if(line.startsWith('#')){
+      if(!fromFile){
+        if(/MPU6050 READY/i.test(line)){boardStatus='정상';addLog(line);}
+        else if(/TEMP: DS18B20 READY/i.test(line)){tempStatus='온도 센서 정상';addLog(line);}
+        else if(/TEMP: DS18B20 NOT FOUND/i.test(line)){tempStatus='온도 센서 미발견';addLog(line,true);}
+        else if(/ERROR/i.test(line)){markError(line);boardStatus=/MPU/i.test(line)?'통신 오류':boardStatus;}
+        else if(/INTEGRATED|CUBESAT/i.test(line))addLog('Arduino 시작 또는 재시작: '+line);
+      }
+      return;
+    }
+    const words=line.split(',');
+    if(/^time_ms\s*,/i.test(line)||/^timestamp_ms\s*,/i.test(line)){
+      currentHeader=headerMap(cleanHeader(line));
+      if(!currentHeader)addLog('CSV 헤더에 필수 측정 열이 없습니다.',true);
+      else if(!fromFile)addLog('통합 CSV 형식을 인식했습니다.');
+      return;
+    }
+    if(!/^\d+(?:\.\d+)?,/.test(line))return;
+    if(!currentHeader){
+      // Existing integrated sketch's exact data layout, if the header was missed.
+      currentHeader=headerMap(cleanHeader('time_ms,temp_C,ax_mps2,ay_mps2,az_mps2,gx_radps,gy_radps,gz_radps,mpu_temp_C'));
+    }
+    const m=currentHeader, col=k=>m[k]<0?'NA':words[m[k]];
+    const v={t:parseNumber(col('t'))/1000,temp:parseNumber(col('temp')),
+      ax:parseNumber(col('ax')),ay:parseNumber(col('ay')),az:parseNumber(col('az')),
+      gx:parseNumber(col('gx')),gy:parseNumber(col('gy')),gz:parseNumber(col('gz')),
+      chip:parseNumber(col('chip')),rms:NaN};
+    if(!Number.isFinite(v.t) || ![v.ax,v.ay,v.az,v.gx,v.gy,v.gz].every(Number.isFinite)){
+      markError('가속도/각속도 누락 또는 숫자 변환 실패 (기록 제외)',true);
+      return;
+    }
+    // Actual configured limits: +/-4g, +/-500 dps. Reject suspicious data outright.
+    if([v.ax,v.ay,v.az].some(x=>Math.abs(x)>40) || [v.gx,v.gy,v.gz].some(x=>Math.abs(x)>8.8) ||
+      ([v.ax,v.ay,v.az,v.gx,v.gy,v.gz].every(x=>x===0))){
+      markError('범위 초과 또는 6축 전체 0값: 행 제외',true);
+      return;
+    }
+    if(fromFile){
+      const rawTime=v.t;
+      if(Number.isFinite(importLastRaw) && rawTime < importLastRaw-0.5){
+        importOffset+=importLastRaw-rawTime+1.0;
+        importSession++;
+        if(importSession<=5)addLog('CSV에서 Arduino 시간 재시작 발견: 그래프에서 구간을 분리합니다.',true);
+      }
+      v.rawT=rawTime;v.t=rawTime+importOffset;v.session=importSession;
+      importLastRaw=rawTime;
+    }
+    const previous=samples[samples.length-1];
+    if(previous && v.t < previous.t - 1.0){
+      samples=[];addLog('Arduino 시간이 역행했습니다. 재시작으로 판단하여 화면을 초기화합니다.',true);
+      if(recording){stopRecord();setAlert('Arduino가 재시작되어 측정을 중단했습니다. 현재까지 기록된 자료를 CSV로 저장하십시오.');}
+    }
+    updatePoseFromSample(v);
+    samples.push(v);
+    if(samples.length>MAX_CHART_HISTORY+1500)samples.splice(0,1500);
+    v.rms=rmsForRecent(samples);
+    if(recording){
+      if(saved.length>=MAX_ROWS){stopRecord();stoppedByLimit=true;setAlert('CSV 기록 한도(180,000행)에 도달했습니다. 현재 기록을 저장하십시오.');addLog('기록 한도 도달',true);}
+      else saved.push(v);
+    }
+    lastDataTime=v.t;lastSampleWall=Date.now();signalError=false;
+  }
+  async function processStream(){
+    const decoder=new TextDecoder('utf-8');
+    try{
+      while(connected && port?.readable){
+        reader=port.readable.getReader();
+        let streamEnded=false;
+        try{
+          while(connected){
+            const {value,done}=await reader.read();if(done){streamEnded=true;break;}
+            pendingText+=decoder.decode(value,{stream:true});
+            let p;
+            while((p=pendingText.indexOf('\n'))>=0){const line=pendingText.slice(0,p);pendingText=pendingText.slice(p+1);feedLine(line);}
+            if(pendingText.length>16000){pendingText='';markError('수신 버퍼가 지나치게 길어 초기화했습니다.',true);}
+          }
+        }finally{reader.releaseLock();reader=null;}
+        if(!connected||streamEnded)break;
+      }
+    }catch(err){if(!closing){addLog('시리얼 수신 오류: '+err.message,true);setAlert('시리얼 수신이 끊겼습니다. 연결 상태를 확인하십시오.');}}
+    finally{
+      if(connected&&!closing){connected=false;if(recording)stopRecord();setStatus('연결 끊김','bad');try{if(port)await port.close();}catch(_){}port=null;refreshButtons();}
+    }
+  }
+  function serialPolicyBlocked(){
+    try {
+      const policy=document.permissionsPolicy || document.featurePolicy;
+      return Boolean(policy && typeof policy.allowsFeature==='function' && !policy.allowsFeature('serial'));
+    } catch (_) { return false; }
+  }
+  async function connect(){
+    if(!('serial' in navigator)){setAlert('이 브라우저에서는 Web Serial을 사용할 수 없습니다. 크롬북의 최신 Chrome에서 파일을 직접 열어 보십시오. (필요 시 HTTPS/localhost에서 실행)');return;}
+    if(!window.isSecureContext){setAlert('보안 컨텍스트에서만 시리얼 연결이 허용됩니다. Chrome에서 로컬 HTML 파일로 열거나 HTTPS/localhost 주소에서 실행하십시오.');return;}
+    if(serialPolicyBlocked()){
+      setAlert('USB 접근 권한이 현재 페이지의 Permissions Policy에서 차단되었습니다. ChatGPT 미리보기가 아닌 Chrome의 독립 탭에서 다운로드한 HTML 파일을 열어 실행하십시오. 별도 탭에서도 차단된다면 허용된 HTTPS/localhost 환경이 필요합니다. 이 오류는 포트 점유나 센서 고장이 아닙니다.');
+      return;
+    }
+    try{
+      setAlert('');fileMode=false;currentHeader=null;pendingText='';resetPoseEstimator();refreshReplayButton();
+      port=await navigator.serial.requestPort();
+      await port.open({baudRate:Number($('baud').value)});
+      connected=true;closing=false;boardStatus='대기 중';tempStatus='대기 중';
+      setStatus('USB 연결됨','good');addLog('USB 연결 완료 (115200 기본, 시리얼 포트 최초 연결 시 UNO가 재시작될 수 있음)');
+      refreshButtons();readPromise=processStream();
+    }catch(err){
+      const msg=String(err?.message||'');
+      if(/disallowed by permissions policy|permissions policy|policy.controlled feature/i.test(msg)){
+        setAlert('브라우저 보안 정책이 시리얼 접근을 차단했습니다. ChatGPT 내부 미리보기 대신 HTML 파일을 Chrome 독립 탭에서 열어 사용하십시오. 필요하면 HTTPS/localhost 환경을 이용해야 합니다.');
+      }else if(err.name==='NotFoundError'){
+        addLog('시리얼 포트 선택이 취소되었습니다.');
+      }else if(err.name==='InvalidStateError'||/already open|failed to open|port is already/i.test(msg)){
+        setAlert('포트를 열 수 없습니다. 다른 시리얼 터미널이 연결 중인지 확인하십시오. 상세 정보: '+msg);
+      }else{
+        setAlert('USB 연결 실패: '+msg);
+      }
+      if(port&&!connected){try{await port.close();}catch(_){}port=null;}
+      refreshButtons();
+    }
+  }
+  async function disconnect(){
+    if(!port||closing)return;
+    closing=true;connected=false;if(recording)stopRecord();refreshButtons();
+    try{if(reader)await reader.cancel();if(readPromise)await readPromise;if(port)await port.close();addLog('USB 연결이 해제되었습니다.');}
+    catch(err){addLog('연결 해제 중 오류: '+err.message,true);}
+    finally{port=null;reader=null;closing=false;setStatus('미연결');refreshButtons();}
+  }
+  function stopRecord(){recording=false;refreshButtons();addLog('측정 중지: '+saved.length.toLocaleString('ko-KR')+'개 저장 대상');}
+  function startRecord(){
+    if(!connected)return;
+    samples=[];saved=[];errors=0;invalids=0;stoppedByLimit=false;
+    lastDataTime=null;recording=true;setAlert('');
+    addLog('측정 시작: 새 데이터만 CSV에 기록합니다.');refreshButtons();updateMetrics();drawAll();
+  }
+  function buildCsvText(){
+    const rows=[HEADER.join(',')];
+    for(const d of saved){rows.push([
+      Math.round((d.rawT ?? d.t)*1000),Number.isFinite(d.temp)?d.temp.toFixed(2):'NA',
+      d.ax.toFixed(3),d.ay.toFixed(3),d.az.toFixed(3),
+      d.gx.toFixed(4),d.gy.toFixed(4),d.gz.toFixed(4),
+      Number.isFinite(d.chip)?d.chip.toFixed(2):'NA',
+      Number.isFinite(d.rms)?d.rms.toFixed(4):'NA'
+    ].join(','));}
+    return '\uFEFF'+rows.join('\r\n')+'\r\n';
+  }
+  function csvFilename(){
+    const now=new Date();
+    const stamp=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('')+'_'+[now.getHours(),now.getMinutes(),now.getSeconds()].map(x=>String(x).padStart(2,'0')).join('');
+    const safe=($('experiment').value.trim()||'KARINASANTA_측정').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,60);
+    return `${safe}_${stamp}.csv`;
+  }
+  async function saveCSV(){
+    if(!saved.length){setAlert('저장 대상 데이터가 0개입니다. USB 연결 후 측정 시작을 누르고 유효한 데이터가 쌓이는지 확인하십시오.');return;}
+    const name=csvFilename();
+    const blob=new Blob([buildCsvText()],{type:'text/csv;charset=utf-8;'});
+    // Chrome/Chromebook: explicit save dialog, when the file-system API is available.
+    if(typeof window.showSaveFilePicker==='function' && window.isSecureContext){
+      try{
+        const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'CSV 데이터',accept:{'text/csv':['.csv']}}]});
+        const writable=await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        addLog('CSV 파일 저장 완료: '+name+' ('+saved.length.toLocaleString('ko-KR')+'행)');
+        setAlert('CSV 저장 완료: '+name);
+        return;
+      }catch(err){
+        if(err.name==='AbortError'){
+          addLog('CSV 저장 위치 선택이 취소되었습니다.');
+          return;
+        }
+        addLog('파일 저장 대화상자가 허용되지 않아 일반 다운로드 방식으로 전환: '+(err.message||err.name),true);
+      }
+    }
+    // Fallback for Chrome versions/environments without showSaveFilePicker.
+    try{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      addLog('CSV 다운로드 요청: '+name+' ('+saved.length.toLocaleString('ko-KR')+'행)');
+      setAlert('다운로드를 요청했습니다. Chrome의 다운로드 기록과 크롬북 [파일] 앱 → [다운로드]를 확인하십시오. 파일이 없으면 [CSV 텍스트 보기]에서 내용을 복사할 수 있습니다.');
+    }catch(err){
+      setAlert('CSV 다운로드 실행 실패: '+err.message+'. [CSV 텍스트 보기]로 데이터를 백업하십시오.');
+      addLog('CSV 다운로드 오류: '+err.message,true);
+    }
+  }
+  function showCsvBackup(){
+    if(!saved.length){setAlert('복사할 CSV 데이터가 없습니다.');return;}
+    $('csvText').value=buildCsvText();
+    $('csvCopyStatus').textContent='';
+    $('csvDialog').showModal();
+  }
+  async function copyCsvBackup(){
+    const value=$('csvText').value;
+    try{
+      if(!navigator.clipboard?.writeText)throw new Error('클립보드 API 사용 불가');
+      await navigator.clipboard.writeText(value);
+      $('csvCopyStatus').textContent='CSV 텍스트를 클립보드에 복사했습니다.';
+    }catch(err){
+      $('csvText').focus();$('csvText').select();
+      $('csvCopyStatus').textContent='자동 복사가 허용되지 않습니다. 선택된 내용을 Ctrl+C로 복사하십시오.';
+    }
+  }
+  async function loadFile(file){
+    if(!file)return;
+    if(recording){setAlert('측정 중에는 파일을 불러올 수 없습니다.');return;}
+    if(connected){setAlert('CSV를 열려면 먼저 USB 연결을 해제하십시오.');return;}
+    if(file.size>35*1024*1024){setAlert('CSV 파일이 35MB를 초과합니다. 더 작은 파일을 사용하십시오.');return;}
+    try{
+      const text=await file.text();
+      samples=[];saved=[];errors=0;invalids=0;currentHeader=null;lastDataTime=null;lastSampleWall=0;fileMode=true;importOffset=0;importLastRaw=NaN;importSession=0;resetPoseEstimator();
+      const lines=text.split(/\r?\n/);let n=0;
+      for(const raw of lines){feedLine(raw,true);if(saved.length<MAX_ROWS && samples.length && samples[samples.length-1]._loaded!==true){const s=samples[samples.length-1];s._loaded=true;saved.push(s);}}
+      // The loop above counts only newly accepted rows; duplicates are detected by identity.
+      n=saved.length;
+      setStatus('파일 검토 중','warn');addLog(`CSV 불러오기: ${file.name} (유효 ${n.toLocaleString('ko-KR')}행 / 제외 ${invalids.toLocaleString('ko-KR')}행)`);
+      if(!n)setAlert('이 파일에서 유효한 MPU-6050 측정 데이터를 찾지 못했습니다. CSV 열 이름을 확인하십시오.');else setAlert('과거 CSV 파일을 읽었습니다. 이 상태는 실시간 USB 측정이 아닙니다.');
+      updateMetrics();drawAll();refreshButtons();refreshReplayButton();
+    }catch(err){setAlert('CSV 읽기 실패: '+err.message);}
+  }
+  const defs={
+    acc:{id:'accChart',keys:['ax','ay','az'],colors:[COL.x,COL.y,COL.z],fixed:null},
+    gyro:{id:'gyroChart',keys:['gx','gy','gz'],colors:[COL.x,COL.y,COL.z],fixed:null},
+    temp:{id:'tempChart',keys:['temp','chip'],colors:[COL.temp,COL.chip],fixed:null},
+    rms:{id:'rmsChart',keys:['rms'],colors:[COL.rms],fixed:0}
+  };
+  function drawChart(def){
+    const canvas=$(def.id), host=canvas.parentElement;
+    if(!canvas || !host) return;
+    const w=Math.floor(host.clientWidth), h=Math.floor(host.clientHeight);
+    if(w<135 || h<95) return;
+    const dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1));
+    const pxW=Math.round(w*dpr), pxH=Math.round(h*dpr);
+    if(canvas.width!==pxW || canvas.height!==pxH){canvas.width=pxW;canvas.height=pxH;}
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return;
+    ctx.setTransform(pxW/w,0,0,pxH/h,0,0);
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle='#000000';ctx.fillRect(0,0,w,h);
+    const left=w<340?40:47,right=12,top=12,bottom=25;
+    const pw=w-left-right,ph=h-top-bottom;
+    if(pw<30 || ph<30)return;
+
+    const source=((fileMode||recording)&&saved.length)?saved:samples;
+    const windowValue=$('windowSelect').value;
+    const last=source.length?source[source.length-1].t:0;
+    const first=source.length?source[0].t:0;
+    const xMin=windowValue==='all'?first:Math.max(first,last-Number(windowValue));
+    const xMax=Math.max(last,xMin+0.25);
+    // Nonmonotonic timestamps are filtered in the parser on live data; imported files may contain restarts.
+    // Preserve the original order, but draw only the selected time window.
+    const data=source.filter(d=>Number.isFinite(d.t)&&d.t>=xMin&&d.t<=xMax);
+    let yMin=Infinity,yMax=-Infinity;
+    let finite=0;
+    for(const d of data){for(const k of def.keys){const v=d[k];if(Number.isFinite(v)){finite++;yMin=Math.min(yMin,v);yMax=Math.max(yMax,v);}}}
+    const minSpan=def.id==='tempChart'?1.5:def.id==='gyroChart'?0.2:def.id==='rmsChart'?0.25:2;
+    if(finite===0){yMin=def.fixed===0?0:-1;yMax=1;}
+    else if(def.fixed===0){yMin=0;yMax=Math.max(yMax*1.15,minSpan);}
+    else {
+      const center=(yMax+yMin)/2;
+      const span=Math.max(yMax-yMin,minSpan);
+      yMin=center-span*.58;yMax=center+span*.58;
+    }
+    if(!(yMax>yMin)){yMin=0;yMax=1;}
+    const xs=t=>left+(t-xMin)/(xMax-xMin)*pw;
+    const ys=v=>top+(yMax-v)/(yMax-yMin)*ph;
+    const nY=h<185?3:4;
+    ctx.lineWidth=1;ctx.font='10px system-ui, sans-serif';ctx.textBaseline='middle';
+    for(let i=0;i<=nY;i++){
+      const y=top+i*ph/nY, val=yMax-i*(yMax-yMin)/nY;
+      ctx.strokeStyle='#303030';ctx.beginPath();ctx.moveTo(left,y+.5);ctx.lineTo(w-right,y+.5);ctx.stroke();
+      ctx.fillStyle='#cccccc';ctx.textAlign='right';
+      ctx.fillText(Math.abs(val)>=100?val.toFixed(0):val.toFixed(Math.abs(val)<1?2:1),left-5,y);
+    }
+    const nX=Math.max(2,Math.min(5,Math.floor(pw/100)));
+    ctx.textBaseline='alphabetic';
+    for(let i=0;i<=nX;i++){
+      const t=xMin+(xMax-xMin)*i/nX, x=left+pw*i/nX;
+      ctx.strokeStyle='#262626';ctx.beginPath();ctx.moveTo(x+.5,top);ctx.lineTo(x+.5,h-bottom);ctx.stroke();
+      ctx.textAlign=i===0?'left':i===nX?'right':'center';ctx.fillStyle='#cccccc';
+      ctx.fillText(t.toFixed(xMax-xMin>200?0:1)+'s',x,h-6);
+    }
+    if(finite===0){
+      ctx.fillStyle='#aaaaaa';ctx.font='12px system-ui, sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      const msg=def.id==='tempChart'&&data.length?'온도값 없음 (NA)':def.id==='rmsChart'&&data.length?'RMS 계산 대기':'측정 데이터 대기 중';
+      ctx.fillText(msg,w/2,top+ph/2);
+      return;
+    }
+    ctx.save();ctx.beginPath();ctx.rect(left,top,pw,ph);ctx.clip();
+    for(let si=0;si<def.keys.length;si++){
+      const key=def.keys[si], color=def.colors[si];
+      ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.65;ctx.lineJoin='round';ctx.lineCap='round';
+      // Downsample long series while retaining local minima/maxima, in chronological order.
+      const stride=Math.max(1,Math.ceil(data.length/Math.max(180,pw*2)));
+      let started=false,prev=NaN,points=0,previousSession=null;
+      ctx.beginPath();
+      for(let base=0;base<data.length;base+=stride){
+        const chunk=data.slice(base,base+stride);
+        const good=[];
+        for(let j=0;j<chunk.length;j++)if(Number.isFinite(chunk[j][key]))good.push({d:chunk[j],idx:j});
+        if(!good.length){started=false;continue;}
+        const selected=[good[0],good[good.length-1]];
+        if(good.length>2){
+          let lo=good[0],hi=good[0];
+          for(const p of good){if(p.d[key]<lo.d[key])lo=p;if(p.d[key]>hi.d[key])hi=p;}
+          selected.push(lo,hi);
+        }
+        selected.sort((a,b)=>a.idx-b.idx);
+        const used=new Set();
+        for(const p of selected){
+          if(used.has(p.idx))continue;used.add(p.idx);
+          if(!started || (previousSession!==null && p.d.session!==previousSession) || (Number.isFinite(prev)&&p.d.t-prev>0.25))ctx.moveTo(xs(p.d.t),ys(p.d[key]));
+          else ctx.lineTo(xs(p.d.t),ys(p.d[key]));
+          started=true;prev=p.d.t;previousSession=p.d.session;points++;
+        }
+        // Avoid drawing through a missing section represented by NA values.
+        if(good.length!==chunk.length)started=false;
+      }
+      ctx.stroke();
+      if(points===1){const d=data.find(d=>Number.isFinite(d[key]));ctx.beginPath();ctx.arc(xs(d.t),ys(d[key]),2.4,0,Math.PI*2);ctx.fill();}
+    }
+    ctx.restore();
+  }
+  function drawAll(){Object.values(defs).forEach(drawChart);drawCube();}
+  function periodic(){
+    updateMetrics();const now=performance.now();
+    if(replay.playing&&fileMode&&saved.length){
+      const elapsed=(now-replay.wall)/1000*replay.speed;
+      const target=replay.startT+elapsed;
+      while(replay.index<saved.length-1 && saved[replay.index+1].t<=target)replay.index++;
+      if(replay.index>=saved.length-1){replay.playing=false;refreshReplayButton();addLog('CSV 자세 재생이 완료되었습니다.');}
+    }
+    if(now-lastChart>180){lastChart=now;drawAll();}
+  }
+  btn.connect.addEventListener('click',connect);
+  btn.disconnect.addEventListener('click',disconnect);
+  btn.record.addEventListener('click',startRecord);
+  btn.stop.addEventListener('click',stopRecord);
+  btn.save.addEventListener('click',saveCSV);
+  btn.text.addEventListener('click',showCsvBackup);
+  $('copyCsvBtn').addEventListener('click',copyCsvBackup);
+  $('closeCsvBtn').addEventListener('click',()=>$('csvDialog').close());
+  $('zeroPoseBtn').addEventListener('click',zeroCubePose);
+  $('playPoseBtn').addEventListener('click',toggleReplay);
+  btn.load.addEventListener('click',()=>$('fileInput').click());
+  $('fileInput').addEventListener('change',e=>{const file=e.target.files?.[0];loadFile(file);e.target.value='';});
+  $('windowSelect').addEventListener('change',drawAll);
+  window.addEventListener('resize',drawAll);
+  if('ResizeObserver' in window){
+    const ro=new ResizeObserver(()=>requestAnimationFrame(drawAll));
+    document.querySelectorAll('.chart-host, .cube-stage').forEach(el=>ro.observe(el));
+  }
+  window.addEventListener('beforeunload',e=>{if(recording&&saved.length){e.preventDefault();e.returnValue='';}});
+  if(!('serial' in navigator)){$('notice').innerHTML='<strong>참고:</strong> 이 환경에는 Web Serial API가 없어 실시간 USB 연결을 지원하지 않습니다. 크롬북의 최신 Chrome에서 HTML 파일을 직접 열거나 HTTPS 환경에서 실행하십시오. 기존 CSV 불러오기는 사용할 수 있습니다.';}
+  else if(serialPolicyBlocked()){
+    $('notice').innerHTML='<strong>USB 연결 차단:</strong> 이 화면의 Permissions Policy가 시리얼 접근을 금지하고 있습니다. HTML 파일을 다운로드하고 Chrome의 독립 탭에서 열어 사용하십시오. ChatGPT 내부 미리보기에서는 연결할 수 없습니다.';
+  }
+  addLog('프로그램 준비 완료. USB 연결 또는 CSV 불러오기를 선택하십시오.');
+  setStatus('미연결');refreshButtons();refreshReplayButton();updateMetrics();drawAll();
+  timer=setInterval(periodic,200);
+})();</script>
+</body>
+</html>
